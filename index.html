@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="Assistant" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+  <title>Assistant</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --surface: #141418;
+      --surface-2: #1e1e24;
+      --border: #2a2a33;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --accent: #ffffff;
+      --accent-text: #000000;
+      --green: #10b981;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      padding-bottom: 82px; -webkit-tap-highlight-color: transparent;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(10,10,12,0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .app-icon-mini {
+      width: 36px; height: 36px; background: #000; color: #fff;
+      border: 1px solid #333; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .app-icon-mini img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+    }
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 800; }
+    .brand small { display: block; font-size: 11px; color: var(--muted); }
+    .header-actions { display: flex; gap: 6px; }
+    .btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn-danger { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.3); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; }
+
+    .container { padding: 14px; max-width: 680px; margin: 0 auto; }
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 15px; font-weight: 700; margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 18px; font-weight: 800; }
+    .val-green { color: var(--green); }
+    .val-red { color: var(--red); }
+    .val-blue { color: var(--blue); }
+
+    input, select, textarea {
+      width: 100%; background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 14px; margin-bottom: 8px; outline: none;
+    }
+    input:focus, select:focus { border-color: #fff; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px; background: var(--surface-2); border-radius: 10px;
+      margin-bottom: 8px; border: 1px solid var(--border);
+    }
+    .badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .badge-in { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-out { background: rgba(239,68,68,0.15); color: var(--red); }
+    .badge-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      background: rgba(14,14,18,0.96); backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around; padding: 8px 4px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 8px;
+    }
+    .nav-btn.active { color: #fff; }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 100;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; width: 100%; max-width: 440px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+    .chip {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 13px; cursor: pointer;
+    }
+    .chip.selected { background: #fff; color: #000; font-weight: 700; border-color: #fff; }
+
+    .chat-box {
+      height: 330px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 10px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .msg {
+      max-width: 86%; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5;
+      white-space: pre-line;
+    }
+    .msg-user { align-self: flex-start; background: #fff; color: #000; font-weight: 600; }
+    .msg-ai { align-self: flex-end; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .quick-prompts { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 6px; }
+    .quick-prompts button { white-space: nowrap; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+
+<div id="authOverlay" class="overlay">
+  <div class="modal">
+    <div style="text-align:center; margin-bottom:16px;">
+      <div class="app-icon-mini" style="width:54px;height:54px;margin:0 auto 10px;">
+        <img src="icon-192.png" alt="Assistant" />
+      </div>
+      <h2 id="authTitle" style="margin:0 0 4px;">إنشاء حساب جديد في Assistant</h2>
+      <p id="authSub" style="margin:0;color:var(--muted);font-size:13px;">تسجيل لمرة واحدة فقط ويتم حفظ حسابك وبياناتك تلقائياً على جهازك</p>
+    </div>
+    <input type="text" id="authName" placeholder="الاسم بالكامل" />
+    <input type="password" id="authPass" placeholder="كلمة المرور (Password)" />
+    <p id="authError" style="color:var(--red);font-size:12px;display:none;margin:0 0 8px;"></p>
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="handleAuth()">متابعة وحفظ الحساب</button>
+  </div>
+</div>
+
+<div id="setupOverlay" class="overlay">
+  <div class="modal">
+    <h2 style="margin:0 0 6px;">خصّص Assistant لشغلك</h2>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">اختياراتك بتتحدد وتتحفظ تلقائياً لتنظيم عرض البيانات والأقسام.</p>
+
+    <label style="font-size:13px;font-weight:700;">1. طبيعة شغلك إيه؟</label>
+    <div class="chip-group" id="workTypeChips">
+      <div class="chip selected" data-val="تجارة ومبيعات" onclick="selectSingleChip(this,'workTypeChips')">تجارة ومبيعات</div>
+      <div class="chip" data-val="مخازن وتوريد" onclick="selectSingleChip(this,'workTypeChips')">مخازن وتوريد</div>
+      <div class="chip" data-val="عمل حر وخدمات" onclick="selectSingleChip(this,'workTypeChips')">عمل حر وخدمات</div>
+      <div class="chip" data-val="إدارة مالية شخصية" onclick="selectSingleChip(this,'workTypeChips')">إدارة مالية شخصية</div>
+    </div>
+
+    <label style="font-size:13px;font-weight:700;">2. الأقسام الأساسية لشغلك (اختر واحدة أو أكتر)</label>
+    <div class="chip-group" id="goalsChips">
+      <div class="chip selected" data-val="accounts" onclick="this.classList.toggle('selected')">الحسابات والإيرادات</div>
+      <div class="chip selected" data-val="inventory" onclick="this.classList.toggle('selected')">إدارة المخزن والنواقص</div>
+      <div class="chip" data-val="calc" onclick="this.classList.toggle('selected')">حاسبات التسعير والربح</div>
+      <div class="chip" data-val="vault" onclick="this.classList.toggle('selected')">خزنة البيانات السرية</div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;padding:12px;" onclick="savePreferences()">حفظ التخصيص وبدء الشرح</button>
+  </div>
+</div>
+
+<div id="tourOverlay" class="overlay">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="badge badge-in" id="tourStepBadge">خطوة 1 من 5</span>
+      <button class="btn btn-sm" onclick="closeTour()">تخطي</button>
+    </div>
+    <h3 id="tourTitle" style="margin:6px 0 8px;"></h3>
+    <p id="tourDesc" style="color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 16px;"></p>
+    <div class="row">
+      <button class="btn" id="tourPrevBtn" onclick="prevTourStep()">السابق</button>
+      <button class="btn btn-primary" id="tourNextBtn" onclick="nextTourStep()">التالي</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="app-icon-mini">
+      <img src="icon-192.png" alt="Assistant" />
+    </div>
+    <div>
+      <h1 id="welcomeUser">Assistant</h1>
+      <small id="userRoleLabel">Assistant • حسابات ومخزن وأوردرات</small>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="btn btn-sm" onclick="startTour()" title="شرح التطبيق">شرح</button>
+    <button class="btn btn-sm" onclick="openSetup()" title="تخصيص">تخصيص</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="sec-home" class="section active">
+    <div class="card" id="welcomeGuideCard">
+      <div class="card-title">
+        <span id="welcomeBannerTitle">دليل Assistant الشامل</span>
+        <button class="btn btn-sm" onclick="toggleWelcomeGuide()" id="toggleGuideBtn">إخفاء</button>
+      </div>
+      <p id="welcomeGuideText" style="margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.6;">
+        تم حفظ دخولك لمرة واحدة ولن يُطلب منك التسجيل مرة أخرى عند الخروج والعودة. يضم Assistant خمسة أقسام رئيسية:
+        1) الحسابات: تسجيل الإيرادات والمصروفات، متابعة صافي الربح وقيمة المخزون، إدارة الحسابات الفرعية/العملاء/الموردين، وتصدير نسخة احتياطية.
+        2) المخزن: إضافة الأصناف وتعديل الكميات بـ (+1) و(-1 بيع) لتسجيل البيع تلقائياً مع تنبيه النواقص للكمية 3 فأقل.
+        3) الحاسبات: حساب هامش الربح ونقطة التعادل.
+        4) الخزنة: حفظ البيانات السرية وأرقام الحسابات محلياً.
+        5) المساعد: الرد على أسئلتك حول الحسابات والمخزن والتسعير والتعادل والمصطلحات وطريقة الاستخدام.
+      </p>
+      <button class="btn btn-sm" onclick="startTour()">عرض الجولة التفصيلية (5 خطوات)</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="stat-label">إجمالي الإيرادات</div>
+        <div class="stat-val val-green" id="statIncome">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">إجمالي المصروفات</div>
+        <div class="stat-val val-red" id="statExpense">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">صافي الربح (الرصيد)</div>
+        <div class="stat-val val-blue" id="statNet">0 ج.م</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">قيمة بضاعة المخزن</div>
+        <div class="stat-val" id="statStockVal">0 ج.م</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">تسجيل حركة مالية (إيراد / مصروف)</div>
+      <div class="row">
+        <select id="txType">
+          <option value="in">إيراد / مبيعات (+)</option>
+          <option value="out">مصروف / مشتريات (-)</option>
+        </select>
+        <input type="number" id="txAmount" placeholder="المبلغ" />
+      </div>
+      <div class="row">
+        <input type="text" id="txAccount" placeholder="اسم الحساب (مثال: حساب يومي / عميل / مورد)" />
+        <input type="text" id="txTitle" placeholder="البيان (مثال: بيع 3 قطع / فاتورة)" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="addTransaction()">إضافة الحركة</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">إضافة حساب مستقل / دفتر حساب</div>
+      <div class="row">
+        <input type="text" id="newAccName" placeholder="اسم الحساب (مثال: حساب المحل / حساب المورد)" />
+        <select id="newAccRole">
+          <option value="حساب عام">حساب عام</option>
+          <option value="حساب عميل">حساب عميل</option>
+          <option value="حساب مورد">حساب مورد</option>
+          <option value="حساب مصروفات">حساب مصروفات</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="addAccountBook()">إضافة الحساب</button>
+      <div id="accountsList" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>سجل الحسابات الأخير</span>
+        <button class="btn btn-sm" onclick="exportBackup()">نسخة احتياطية</button>
+      </div>
+      <div id="txList"></div>
+    </div>
+  </div>
+
+  <div id="sec-stock" class="section">
+    <div class="card">
+      <div class="card-title">إضافة صنف جديد للمخزن</div>
+      <input type="text" id="itemName" placeholder="اسم الصنف / المنتج" />
+      <div class="row">
+        <input type="number" id="itemQty" placeholder="الكمية المتاحة" />
+        <input type="number" id="itemCost" placeholder="سعر التكلفة للوحدة" />
+        <input type="number" id="itemPrice" placeholder="سعر البيع للوحدة" />
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="addStockItem()">حفظ في المخزن</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">جرد المخزن الحالي</div>
+      <div id="stockList"></div>
+    </div>
+  </div>
+
+  <div id="sec-calc" class="section">
+    <div class="card">
+      <div class="card-title">حاسبة هامش الربح والتسعير</div>
+      <div class="row">
+        <input type="number" id="cCost" placeholder="تكلفة المنتج" oninput="calcMargin()" />
+        <input type="number" id="cSell" placeholder="سعر البيع" oninput="calcMargin()" />
+      </div>
+      <div id="cMarginResult" style="font-size:14px;color:var(--green);font-weight:700;">أدخل التكلفة وسعر البيع للحساب الفوري</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">حاسبة نقطة التعادل (Break-Even)</div>
+      <div class="row">
+        <input type="number" id="beFixed" placeholder="المصاريف الثابتة (إيجار/رواتب)" oninput="calcBE()" />
+        <input type="number" id="beUnitProfit" placeholder="ربح القطعة الواحدة" oninput="calcBE()" />
+      </div>
+      <div id="beResult" style="font-size:14px;color:var(--blue);font-weight:700;">أدخل البيانات لمعرفة عدد القطع لتغطية التكاليف</div>
+    </div>
+  </div>
+
+  <div id="sec-vault" class="section">
+    <div class="card">
+      <div class="card-title">الخزنة (أرقام حسابات / ملاحظات سرية)</div>
+      <input type="text" id="vaultTitle" placeholder="العنوان (مثال: حساب المورد / كود الخزنة)" />
+      <input type="text" id="vaultSecret" placeholder="البيانات السرية" />
+      <button class="btn btn-primary" style="width:100%;" onclick="addVaultNote()">حفظ في الخزنة</button>
+    </div>
+    <div class="card">
+      <div class="card-title">المحتويات المحفوظة</div>
+      <div id="vaultList"></div>
+    </div>
+  </div>
+
+  <div id="sec-ai" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>مساعد Assistant</span>
+        <span class="badge badge-in">مخصص للتطبيق</span>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">
+        اسألني عن: أرقام حساباتك، الحسابات المسجلة، وضع المخزن والنواقص، ربح المخزن المتوقع، التسعير ونقطة التعادل، شرح أي مصطلح، أو طريقة الاستخدام.
+      </p>
+
+      <div class="quick-prompts">
+        <button class="btn btn-sm" onclick="askQuick('ملخص حساباتي وإيراداتي إيه؟')">ملخص حساباتي</button>
+        <button class="btn btn-sm" onclick="askQuick('إيه الحسابات المسجلة عندي؟')">الحسابات المسجلة</button>
+        <button class="btn btn-sm" onclick="askQuick('إيه وضع المخزن والنواقص والربح المتوقع؟')">وضع المخزن</button>
+        <button class="btn btn-sm" onclick="askQuick('يعني إيه نقطة التعادل وهامش الربح؟')">شرح المصطلحات</button>
+        <button class="btn btn-sm" onclick="askQuick('إزاي أضيف حساب أو صنف أو أستخدم التطبيق؟')">شرح الاستخدام</button>
+      </div>
+
+      <div class="chat-box" id="chatBox">
+        <div class="msg msg-ai">أهلاً بك! أنا مساعد Assistant.
+اسألني عن حساباتك، الحسابات المسجلة، الإيرادات والمصروفات، المخزن، التسعير ونقطة التعادل، أو شرح أي ميزة ومصطلح داخل التطبيق.</div>
+      </div>
+
+      <div class="row">
+        <input type="text" id="aiInput" placeholder="اكتب سؤالك هنا..." style="margin:0;" onkeydown="if(event.key==='Enter') sendAiQuery()" />
+        <button class="btn btn-primary" style="flex:0 0 80px;" onclick="sendAiQuery()">إرسال</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-btn active" onclick="switchTab('home', this)">الحسابات</button>
+  <button class="nav-btn" onclick="switchTab('stock', this)">المخزن</button>
+  <button class="nav-btn" onclick="switchTab('calc', this)">الحاسبات</button>
+  <button class="nav-btn" onclick="switchTab('vault', this)">الخزنة</button>
+  <button class="nav-btn" onclick="switchTab('ai', this)">المساعد</button>
+</nav>
+
+<script>
+  const DB_KEY = 'assistant_app_v1';
+  let state = JSON.parse(localStorage.getItem(DB_KEY)) || {
+    user: null,
+    prefs: { workType: 'تجارة ومبيعات', goals: ['accounts', 'inventory'] },
+    tourDone: false,
+    guideHidden: false,
+    accounts: [],
+    transactions: [],
+    stock: [],
+    vault: []
+  };
+
+  if (!Array.isArray(state.accounts)) state.accounts = [];
+  if (!Array.isArray(state.transactions)) state.transactions = [];
+  if (!Array.isArray(state.stock)) state.stock = [];
+  if (!Array.isArray(state.vault)) state.vault = [];
+
+  function saveState() {
+    localStorage.setItem(DB_KEY, JSON.stringify(state));
+    renderAll();
+  }
+
+  function initAuth() {
+    if (!state.user) {
+      document.getElementById('authTitle').textContent = 'إنشاء حساب جديد في Assistant';
+      document.getElementById('authSub').textContent = 'سجّل اسمك وكلمة المرور لمرة واحدة فقط ليتم حفظهم تلقائياً على جهازك';
+      document.getElementById('authOverlay').classList.add('show');
+    } else {
+      document.getElementById('authOverlay').classList.remove('show');
+      afterLogin();
+    }
+  }
+
+  function handleAuth() {
+    const name = document.getElementById('authName').value.trim();
+    const pass = document.getElementById('authPass').value.trim();
+    const err = document.getElementById('authError');
+
+    if (!name || pass.length < 3) {
+      err.textContent = 'من فضلك أدخل الاسم وكلمة مرور لا تقل عن 3 أحرف.';
+      err.style.display = 'block';
+      return;
+    }
+
+    err.style.display = 'none';
+    state.user = { name, pass, savedAt: new Date().toISOString() };
+    saveState();
+    document.getElementById('authOverlay').classList.remove('show');
+    openSetup();
+  }
+
+  function afterLogin() {
+    renderAll();
+    if (!state.tourDone) {
+      startTour();
+    }
+  }
+
+  function toggleWelcomeGuide() {
+    state.guideHidden = !state.guideHidden;
+    saveState();
+  }
+
+  function openSetup() {
+    document.getElementById('setupOverlay').classList.add('show');
+  }
+
+  function selectSingleChip(el, groupId) {
+    document.querySelectorAll(`#${groupId} .chip`).forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  function savePreferences() {
+    const workEl = document.querySelector('#workTypeChips .chip.selected');
+    const workType = workEl ? workEl.dataset.val : 'تجارة ومبيعات';
+    const goals = Array.from(document.querySelectorAll('#goalsChips .chip.selected')).map(c => c.dataset.val);
+
+    state.prefs = { workType, goals };
+    saveState();
+    document.getElementById('setupOverlay').classList.remove('show');
+    if (!state.tourDone) startTour();
+  }
+
+  const tourSteps = [
+    {
+      title: '1. لوحة الحسابات والإيرادات',
+      desc: 'هنا بتسجل كل إيراد داخل أو مصروف خارج وتقدر تضيف حسابات مستقلة للعملاء أو الموردين أو الفروع، والتطبيق بيحسبلك تلقائياً إجمالي الإيرادات والمصروفات وصافي الربح وقيمة بضاعة المخزن.'
+    },
+    {
+      title: '2. إدارة المخزن والجرد',
+      desc: 'في تبويب "المخزن" تقدر تضيف أصنافك بالكمية وسعر التكلفة وسعر البيع، وتزود أو تنقص الكميات بـ (+1) و(-1 بيع) لتسجيل المبيعات تلقائياً مع تنبيه النواقص للكمية 3 فأقل.'
+    },
+    {
+      title: '3. حاسبات التسعير ونقطة التعادل',
+      desc: 'في تبويب "الحاسبات" هتلاقي حاسبة هامش الربح لتسعير منتجاتك بدقة، وحاسبة نقطة التعادل اللي بتحدد عدد القطع المطلوب بيعها لتغطية المصاريف الثابتة.'
+    },
+    {
+      title: '4. الخزنة والنسخ الاحتياطي',
+      desc: 'في تبويب "الخزنة" تقدر تحفظ بياناتك السرية وأرقام الحسابات محلياً على جهازك، وتقدر تصدر نسخة احتياطية لبياناتك في أي وقت من زر "نسخة احتياطية".'
+    },
+    {
+      title: '5. المساعد الذكي في Assistant',
+      desc: 'في تبويب "المساعد" تقدر تسأل عن ملخص حساباتك، الحسابات المسجلة، وضع المخزن والنواقص، ربح المخزن المتوقع، التسعير والتعادل، شرح المصطلحات، وطريقة استخدام التطبيق.'
+    }
+  ];
+  let currentTour = 0;
+
+  function startTour() {
+    currentTour = 0;
+    renderTourStep();
+    document.getElementById('tourOverlay').classList.add('show');
+  }
+
+  function renderTourStep() {
+    const step = tourSteps[currentTour];
+    document.getElementById('tourStepBadge').textContent = `خطوة ${currentTour + 1} من ${tourSteps.length}`;
+    document.getElementById('tourTitle').textContent = step.title;
+    document.getElementById('tourDesc').textContent = step.desc;
+    document.getElementById('tourPrevBtn').style.visibility = currentTour === 0 ? 'hidden' : 'visible';
+    document.getElementById('tourNextBtn').textContent = currentTour === tourSteps.length - 1 ? 'ابدأ الاستخدام' : 'التالي';
+  }
+
+  function nextTourStep() {
+    if (currentTour < tourSteps.length - 1) {
+      currentTour++;
+      renderTourStep();
+    } else {
+      closeTour();
+    }
+  }
+
+  function prevTourStep() {
+    if (currentTour > 0) {
+      currentTour--;
+      renderTourStep();
+    }
+  }
+
+  function closeTour() {
+    state.tourDone = true;
+    saveState();
+    document.getElementById('tourOverlay').classList.remove('show');
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('sec-' + tab).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function addAccountBook() {
+    const nameInput = document.getElementById('newAccName');
+    const roleSelect = document.getElementById('newAccRole');
+    const name = nameInput.value.trim();
+    const role = roleSelect.value;
+    if (!name) return;
+
+    state.accounts.unshift({
+      id: Date.now(),
+      name,
+      role,
+      createdAt: new Date().toLocaleDateString('ar-EG')
+    });
+    nameInput.value = '';
+    saveState();
+  }
+
+  function deleteAccountBook(id) {
+    state.accounts = state.accounts.filter(a => a.id !== id);
+    saveState();
+  }
+
+  function addTransaction() {
+    const type = document.getElementById('txType').value;
+    const amount = parseFloat(document.getElementById('txAmount').value);
+    const accName = document.getElementById('txAccount').value.trim();
+    const rawTitle = document.getElementById('txTitle').value.trim() || (type === 'in' ? 'إيراد عام' : 'مصروف عام');
+    const title = accName ? `[${accName}] ${rawTitle}` : rawTitle;
+    if (!amount || amount <= 0) return;
+
+    state.transactions.unshift({
+      id: Date.now(), type, amount, title, account: accName || 'حساب رئيسي',
+      date: new Date().toLocaleDateString('ar-EG')
+    });
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txAccount').value = '';
+    document.getElementById('txTitle').value = '';
+    saveState();
+  }
+
+  function deleteTx(id) {
+    state.transactions = state.transactions.filter(t => t.id !== id);
+    saveState();
+  }
+
+  function addStockItem() {
+    const name = document.getElementById('itemName').value.trim();
+    const qty = parseInt(document.getElementById('itemQty').value) || 0;
+    const cost = parseFloat(document.getElementById('itemCost').value) || 0;
+    const price = parseFloat(document.getElementById('itemPrice').value) || 0;
+    if (!name) return;
+
+    state.stock.unshift({ id: Date.now(), name, qty, cost, price });
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '';
+    document.getElementById('itemCost').value = '';
+    document.getElementById('itemPrice').value = '';
+    saveState();
+  }
+
+  function updateQty(id, delta) {
+    const item = state.stock.find(s => s.id === id);
+    if (!item) return;
+    item.qty = Math.max(0, item.qty + delta);
+    if (delta < 0 && item.price > 0) {
+      state.transactions.unshift({
+        id: Date.now(), type: 'in', amount: item.price,
+        title: `بيع 1 × ${item.name}`, account: 'حساب المبيعات', date: new Date().toLocaleDateString('ar-EG')
+      });
+    }
+    saveState();
+  }
+
+  function deleteStock(id) {
+    state.stock = state.stock.filter(s => s.id !== id);
+    saveState();
+  }
+
+  function calcMargin() {
+    const cost = parseFloat(document.getElementById('cCost').value) || 0;
+    const sell = parseFloat(document.getElementById('cSell').value) || 0;
+    const res = document.getElementById('cMarginResult');
+    if (cost > 0 && sell > 0) {
+      const profit = sell - cost;
+      const margin = ((profit / sell) * 100).toFixed(1);
+      res.textContent = `ربح القطعة: ${profit} ج.م | هامش الربح: ${margin}%`;
+    }
+  }
+
+  function calcBE() {
+    const fixed = parseFloat(document.getElementById('beFixed').value) || 0;
+    const profit = parseFloat(document.getElementById('beUnitProfit').value) || 0;
+    const res = document.getElementById('beResult');
+    if (fixed > 0 && profit > 0) {
+      const units = Math.ceil(fixed / profit);
+      res.textContent = `تحتاج لبيع ${units} قطعة للوصول لنقطة التعادل وتغطية التكاليف.`;
+    }
+  }
+
+  function addVaultNote() {
+    const title = document.getElementById('vaultTitle').value.trim();
+    const secret = document.getElementById('vaultSecret').value.trim();
+    if (!title || !secret) return;
+    state.vault.unshift({ id: Date.now(), title, secret });
+    document.getElementById('vaultTitle').value = '';
+    document.getElementById('vaultSecret').value = '';
+    saveState();
+  }
+
+  function deleteVault(id) {
+    state.vault = state.vault.filter(v => v.id !== id);
+    saveState();
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `assistant-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  function askQuick(q) {
+    document.getElementById('aiInput').value = q;
+    sendAiQuery();
+  }
+
+  function sendAiQuery() {
+    const input = document.getElementById('aiInput');
+    const q = input.value.trim();
+    if (!q) return;
+
+    appendMsg(q, 'user');
+    input.value = '';
+
+    setTimeout(() => {
+      const reply = generateScopedAiReply(q);
+      appendMsg(reply, 'ai');
+    }, 150);
+  }
+
+  function appendMsg(text, who) {
+    const box = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = `msg msg-${who}`;
+    div.textContent = text;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function generateScopedAiReply(rawQ) {
+    const q = rawQ.toLowerCase();
+
+    const income = state.transactions.filter(t => t.type === 'in').reduce((a, b) => a + b.amount, 0);
+    const expense = state.transactions.filter(t => t.type === 'out').reduce((a, b) => a + b.amount, 0);
+    const net = income - expense;
+    const stockCount = state.stock.reduce((a, b) => a + b.qty, 0);
+    const stockCostVal = state.stock.reduce((a, b) => a + (b.qty * b.cost), 0);
+    const stockSellVal = state.stock.reduce((a, b) => a + (b.qty * b.price), 0);
+    const expectedProfit = stockSellVal - stockCostVal;
+    const lowItems = state.stock.filter(s => s.qty <= 3);
+
+    if (/(حسابات مسجلة|دفتر|حساب جديد|اضيف حساب|أضيف حساب|عميل|مورد)/.test(q)) {
+      const accLines = state.accounts.length
+        ? state.accounts.map(a => `- ${a.name} (${a.role} - ${a.createdAt})`).join('
+')
+        : 'لا توجد حسابات فرعية مضافة حتى الآن (يمكنك إضافتها من قسم الحسابات).';
+      return `الحسابات المسجلة في Assistant:
+- عدد الحسابات المضافة: ${state.accounts.length}
+${accLines}`;
+    }
+
+    if (/(حساب|ايراد|إيراد|مصروف|مصاريف|ربح|رصيد|فلوس|مبيعات|ملخص|مالي|خسار)/.test(q)) {
+      const lastTx = state.transactions[0];
+      const lastLine = lastTx
+        ? `
+- آخر حركة: ${lastTx.title} (${lastTx.type === 'in' ? '+' : '-'}${lastTx.amount} ج.م - ${lastTx.date})`
+        : '';
+      return `ملخص حساباتك الحالية في Assistant:
+- إجمالي الإيرادات: ${income} ج.م
+- إجمالي المصروفات: ${expense} ج.م
+- صافي الربح (الرصيد): ${net} ج.م
+- عدد الحركات المسجلة: ${state.transactions.length} حركة
+- عدد الحسابات المضافة: ${state.accounts.length} حساب${lastLine}
+- التقييم: ${net < 0 ? 'المصروفات أعلى من الإيرادات الحالية؛ راجع المصروفات أو زِد المبيعات.' : 'الإيرادات تغطي المصروفات الحالية.'}`;
+    }
+
+    if (/(مخزن|بضاع|صنف|اصناف|أصناف|كمي|نواقص|جرد|منتج|ربح المخزن|نفاد)/.test(q)) {
+      const lowText = lowItems.length
+        ? `
+أصناف منخفضة الكمية (3 قطع أو أقل):
+- ${lowItems.map(i => `${i.name} (متبقي ${i.qty} | سعر البيع ${i.price} ج.م)`).join('
+- ')}`
+        : '
+لا توجد نواقص حرجة في المخزن حالياً.';
+      return `تقرير المخزن الحالي:
+- عدد الأصناف المسجلة: ${state.stock.length} صنف
+- إجمالي القطع بالمخزن: ${stockCount} قطعة
+- إجمالي قيمة البضاعة بالتكلفة: ${stockCostVal} ج.م
+- إجمالي قيمة البيع المتوقعة: ${stockSellVal} ج.م
+- الربح المتوقع من بيع المخزون: ${expectedProfit} ج.م${lowText}`;
+    }
+
+    if (/(تسعير|سعر|هامش|تعادل|break|مصاريف ثابتة|تكلفة)/.test(q)) {
+      return `التسعير ونقطة التعادل في Assistant:
+- هامش الربح: [(سعر البيع - التكلفة) ÷ سعر البيع] × 100.
+- نقطة التعادل: عدد القطع المطلوب بيعها لتغطية المصاريف الثابتة = المصاريف الثابتة ÷ ربح القطعة.
+- يمكنك حساب الاثنين مباشرة من تبويب "الحاسبات".`;
+    }
+
+    if (/(مصطلح|يعني ايه|يعني إيه|معنى|نقطة التعادل|هامش|صافي|خزنة|خزنه|نسخة احتياطية)/.test(q)) {
+      return `شرح المصطلحات الأساسية داخل Assistant:
+- صافي الربح: إجمالي الإيرادات ناقص إجمالي المصروفات.
+- هامش الربح: نسبة ربحك الصافي من سعر بيع المنتج [(سعر البيع - التكلفة) ÷ سعر البيع × 100].
+- نقطة التعادل (Break-Even): عدد الوحدات المطلوب بيعها لتغطية المصاريف الثابتة بدون مكسب أو خسارة.
+- الخزنة: مساحة لحفظ بياناتك السرية وأرقام الحسابات محلياً على جهازك.
+- النسخة الاحتياطية: تحميل ملف JSON يحفظ بياناتك من التطبيق.`;
+    }
+
+    if (/(ازاي|إزاي|كيف|شرح|استخدم|أستخدم|اضيف|أضيف|اسجل|أسجل|تطبيق|برنامج|تخصيص|نسخة|تسجيل|دخول)/.test(q)) {
+      return `دليل استخدام Assistant:
+1. التسجيل: يتم مرة واحدة فقط عند أول فتح ويُحفظ تلقائياً على جهازك.
+2. إضافة حساب وتسجيل حركة: من تبويب "الحسابات" أضف حساباً جديداً أو سجل إيراداً/مصروفاً بالمبلغ واسم الحساب والبيان.
+3. المخزن: من تبويب "المخزن" أضف الصنف، ومع (-1 بيع) يُخصم 1 من الكمية ويُسجل الإيراد تلقائياً.
+4. الحاسبات والخزنة: احسب هامش الربح ونقطة التعادل في "الحاسبات"، واحفظ البيانات السرية في "الخزنة".`;
+    }
+
+    return `أنا مساعد Assistant المخصص للإجابة عن حساباتك، الحسابات المسجلة، الإيرادات والمصروفات، المخزن والنواقص، التسعير ونقطة التعادل، والمصطلحات وطريقة الاستخدام داخل التطبيق.`;
+  }
+
+  function renderAll() {
+    if (state.user) {
+      document.getElementById('welcomeUser').textContent = `أهلاً، ${state.user.name}`;
+      document.getElementById('userRoleLabel').textContent = `Assistant • ${state.prefs.workType}`;
+      document.getElementById('welcomeBannerTitle').textContent = `أهلاً بك يا ${state.user.name} — دليل Assistant`;
+    }
+
+    const guideBody = document.getElementById('welcomeGuideText');
+    const guideBtn = document.getElementById('toggleGuideBtn');
+    if (guideBody && guideBtn) {
+      guideBody.style.display = state.guideHidden ? 'none' : 'block';
+      guideBtn.textContent = state.guideHidden ? 'إظهار' : 'إخفاء';
+    }
+
+    const income = state.transactions.filter(t => t.type === 'in').reduce((a, b) => a + b.amount, 0);
+    const expense = state.transactions.filter(t => t.type === 'out').reduce((a, b) => a + b.amount, 0);
+    const stockVal = state.stock.reduce((a, b) => a + (b.qty * b.cost), 0);
+
+    document.getElementById('statIncome').textContent = `${income} ج.م`;
+    document.getElementById('statExpense').textContent = `${expense} ج.م`;
+    document.getElementById('statNet').textContent = `${income - expense} ج.م`;
+    document.getElementById('statStockVal').textContent = `${stockVal} ج.م`;
+
+    const accountsList = document.getElementById('accountsList');
+    accountsList.innerHTML = state.accounts.length ? state.accounts.map(acc => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;font-size:14px;">${acc.name}</div>
+          <small style="color:var(--muted);">${acc.role} • ${acc.createdAt}</small>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="deleteAccountBook(${acc.id})">حذف</button>
+      </div>
+    `).join('') : '<p style="color:var(--muted);font-size:12px;margin:8px 0 0;">لا توجد حسابات إضافية مضافة بعد.</p>';
+
+    const txList = document.getElementById('txList');
+    txList.innerHTML = state.transactions.length ? state.transactions.map(t => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;font-size:14px;">${t.title}</div>
+          <small style="color:var(--muted);">${t.date}</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge ${t.type === 'in' ? 'badge-in' : 'badge-out'}">
+            ${t.type === 'in' ? '+' : '-'}${t.amount} ج.م
+          </span>
+          <button class="btn btn-sm btn-danger" onclick="deleteTx(${t.id})">حذف</button>
+        </div>
+      </div>
+    `).join('') : '<p style="color:var(--muted);font-size:13px;text-align:center;">لا توجد حركات مسجلة بعد.</p>';
+
+    const stockList = document.getElementById('stockList');
+    stockList.innerHTML = state.stock.length ? state.stock.map(s => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;font-size:14px;">${s.name} ${s.qty <= 3 ? '<span class="badge badge-warn">نواقص</span>' : ''}</div>
+          <small style="color:var(--muted);">الكمية: ${s.qty} | تكلفة: ${s.cost} | بيع: ${s.price}</small>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;">
+          <button class="btn btn-sm" onclick="updateQty(${s.id}, 1)">+1</button>
+          <button class="btn btn-sm" onclick="updateQty(${s.id}, -1)">-1 بيع</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteStock(${s.id})">حذف</button>
+        </div>
+      </div>
+    `).join('') : '<p style="color:var(--muted);font-size:13px;text-align:center;">المخزن فارغ حالياً.</p>';
+
+    const vaultList = document.getElementById('vaultList');
+    vaultList.innerHTML = state.vault.length ? state.vault.map(v => `
+      <div class="list-item">
+        <div>
+          <div style="font-weight:700;font-size:14px;">${v.title}</div>
+          <div style="font-size:13px;color:var(--blue);margin-top:2px;">${v.secret}</div>
+        </div>
+        <button class="btn btn-sm btn-danger" onclick="deleteVault(${v.id})">حذف</button>
+      </div>
+    `).join('') : '<p style="color:var(--muted);font-size:13px;text-align:center;">الخزنة فارغة.</p>';
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  initAuth();
+</script>
+</body>
+</html>
